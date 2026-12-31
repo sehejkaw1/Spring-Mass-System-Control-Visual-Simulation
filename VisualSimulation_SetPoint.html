@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dynamical System with Set Point</title>
+    <style>
+        body { margin: 0; background: #f0f0f0; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; font-family: sans-serif; }
+        canvas { background: white; border: 1px solid #ccc; cursor: crosshair; }
+        .info { margin-top: 10px; color: #333; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <canvas id="simCanvas" width="600" height="400"></canvas>
+    <div class="info">Click anywhere on the canvas to change the <strong>Set Point</strong>.</div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Physics parameters
+        const mass = 1.0;
+        const damping = 0.95; // Simulates friction
+
+        // State variables
+        let x = 100;         // Current position of mass
+        let v = 0;           // Velocity
+        let setPoint = 400;  // User-defined target position
+
+        // Controller gains (PID-style spring force)
+        const kp = 0.1;      // Proportional gain (spring stiffness)
+
+        function update() {
+            // Calculate error (distance to set point)
+            let error = setPoint - x;
+
+            // Dynamical system force law: F = kp * error
+            let force = kp * error;
+            let a = force / mass;
+
+            // Numerical integration
+            v = (v + a) * damping;
+            x += v;
+
+            draw();
+            requestAnimationFrame(update);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Draw Target Set Point (Ghost Guide)
+            ctx.strokeStyle = '#ff4d4d';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(setPoint, 0);
+            ctx.lineTo(setPoint, canvas.height);
+            ctx.stroke();
+            ctx.setLineDash([]); // Reset line dash
+
+            // 2. Draw Spring Link
+            ctx.strokeStyle = '#999';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, 200);
+            ctx.lineTo(x, 200);
+            ctx.stroke();
+
+            // 3. Draw Controlled Mass
+            ctx.fillStyle = '#007bff';
+            ctx.fillRect(x - 25, 175, 50, 50);
+
+            // Label text
+            ctx.fillStyle = '#333';
+            ctx.fillText(`Current Pos: ${Math.round(x)}`, 10, 20);
+            ctx.fillStyle = '#ff4d4d';
+            ctx.fillText(`Set Point: ${setPoint}`, 10, 40);
+        }
+
+        // Interaction: Change set point on click
+        canvas.addEventListener('mousedown', (e) => {
+            setPoint = e.offsetX;
+        });
+
+        update();
+    </script>
+</body>
+</html>
